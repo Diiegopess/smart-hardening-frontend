@@ -1,0 +1,280 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --color-brand: 22 38 64;
+    --color-brand-hover: 14 26 45;
+    --color-accent: 126 34 206;
+    --color-foreground: 10 10 10;
+    --color-secondary: 71 85 105;
+    --color-canvas: 248 250 252;
+    --color-surface: 255 255 255;
+    --color-ui: 226 232 240;
+    --color-muted: 239 243 248;
+    --color-code: 16 27 44;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    --color-brand: 244 244 245;
+    --color-brand-hover: 212 212 216;
+    --color-accent: 166 115 226;
+    --color-brand-action: 48 50 58;
+    --color-brand-action-hover: 64 67 76;
+    --color-foreground: 244 244 245;
+    --color-secondary: 161 161 170;
+    --color-canvas: 13 14 18;
+    --color-surface: 23 25 31;
+    --color-ui: 48 50 58;
+    --color-muted: 32 34 41;
+    --color-code: 17 21 29;
+  }
+
+  *, ::before, ::after {
+    border-color: theme('colors.ui');
+  }
+
+  body {
+    @apply m-0 bg-surface font-sans font-normal text-foreground antialiased;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.8512' viewBox='0 0 64 110.8512'%3E%3Cdefs%3E%3Cpattern id='isometric' width='64' height='110.8512' patternUnits='userSpaceOnUse'%3E%3Cpath d='M32 0 64 18.4752V55.4256L32 73.9008 0 55.4256V18.4752Z M32 0V36.9504L0 55.4256 M32 36.9504 64 55.4256 M32 73.9008V110.8512 M0 55.4256V92.376L32 110.8512 64 92.376V55.4256' fill='none' stroke='%23e2e8f0' stroke-width='0.75'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='%23ffffff'/%3E%3Crect width='100%25' height='100%25' fill='url(%23isometric)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 64px 110.8512px;
+    background-position: top left;
+    background-attachment: scroll;
+  }
+
+  :root.dark body {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='110.8512' viewBox='0 0 64 110.8512'%3E%3Cdefs%3E%3Cpattern id='isometric' width='64' height='110.8512' patternUnits='userSpaceOnUse'%3E%3Cpath d='M32 0 64 18.4752V55.4256L32 73.9008 0 55.4256V18.4752Z M32 0V36.9504L0 55.4256 M32 36.9504 64 55.4256 M32 73.9008V110.8512 M0 55.4256V92.376L32 110.8512 64 92.376V55.4256' fill='none' stroke='%2307080b' stroke-width='2.5'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='%230d0e12'/%3E%3Crect width='100%25' height='100%25' fill='url(%23isometric)'/%3E%3C/svg%3E");
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-bold;
+  }
+
+  button, input, select, textarea {
+    @apply font-sans;
+  }
+
+  button {
+    @apply font-medium;
+  }
+}
+
+@layer components {
+  .app-navbar {
+    --color-brand: 244 244 245;
+    --color-brand-hover: 212 212 216;
+    --color-foreground: 244 244 245;
+    --color-secondary: 161 161 170;
+    --color-surface: 23 25 31;
+    --color-ui: 48 50 58;
+    --color-muted: 32 34 41;
+  }
+
+  .record-card-scroll {
+    @apply max-w-full overflow-x-auto px-1 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand;
+  }
+
+  .corner-frame {
+    @apply relative;
+  }
+
+  .corner-frame::after {
+    @apply pointer-events-none absolute inset-0;
+    content: '';
+    --corner-stroke: linear-gradient(theme('colors.brand.DEFAULT'), theme('colors.brand.DEFAULT'));
+    background-image:
+      var(--corner-stroke), var(--corner-stroke),
+      var(--corner-stroke), var(--corner-stroke),
+      var(--corner-stroke), var(--corner-stroke),
+      var(--corner-stroke), var(--corner-stroke);
+    background-position:
+      top left, top left, top right, top right,
+      bottom left, bottom left, bottom right, bottom right;
+    background-size:
+      16px 3px, 3px 16px, 16px 3px, 3px 16px,
+      16px 3px, 3px 16px, 16px 3px, 3px 16px;
+    background-repeat: no-repeat;
+  }
+
+  .record-card-table {
+    @apply w-full table-fixed border-separate text-left text-sm text-foreground;
+    border-spacing: 0 12px;
+  }
+
+  .record-card-table th,
+  .record-card-table td {
+    overflow-wrap: anywhere;
+  }
+
+  .record-card-table td button {
+    @apply max-w-full whitespace-normal;
+  }
+
+  .record-card-table td button > span {
+    @apply min-w-0;
+  }
+
+  .record-card-table td button > svg {
+    @apply shrink-0;
+  }
+
+  .record-card-table .record-card-actions {
+    @apply flex flex-wrap items-center justify-end gap-1.5;
+  }
+
+  .record-card-table thead {
+    @apply bg-muted text-xs font-semibold uppercase text-secondary;
+  }
+
+  .record-card-table th {
+    @apply border-y border-ui;
+  }
+
+  .record-card-table th:first-child {
+    @apply border-l;
+  }
+
+  .record-card-table th:last-child {
+    @apply border-r;
+  }
+
+  .record-card-table tbody tr {
+    box-shadow: 0 4px 8px rgb(22 38 64 / 8%);
+  }
+
+  .record-card-table tbody td {
+    @apply relative border-y border-ui bg-surface transition-colors;
+  }
+
+  .record-card-table tbody td:first-child {
+    @apply border-l;
+  }
+
+  .record-card-table tbody td:last-child {
+    @apply border-r;
+  }
+
+  .record-card-table tbody tr:hover > td,
+  .record-card-table tbody tr:focus-visible > td {
+    @apply bg-canvas;
+  }
+
+  .record-card-table tbody tr:focus-visible {
+    @apply outline outline-2 outline-brand;
+    outline-offset: -2px;
+  }
+
+  .record-card-table:where(:not(.record-card-table-plain)) tbody td:first-child::before,
+  .record-card-table:where(:not(.record-card-table-plain)) tbody td:first-child::after,
+  .record-card-table:where(:not(.record-card-table-plain)) tbody td:last-child::before,
+  .record-card-table:where(:not(.record-card-table-plain)) tbody td:last-child::after {
+    @apply pointer-events-none absolute h-4 w-4 border-brand;
+    content: '';
+  }
+
+  .record-card-table tbody td:first-child::before {
+    @apply left-0 top-0 border-l-[3px] border-t-[3px];
+  }
+
+  .record-card-table tbody td:first-child::after {
+    @apply bottom-0 left-0 border-b-[3px] border-l-[3px];
+  }
+
+  .record-card-table tbody td:last-child::before {
+    @apply right-0 top-0 border-r-[3px] border-t-[3px];
+  }
+
+  .record-card-table tbody td:last-child::after {
+    @apply bottom-0 right-0 border-b-[3px] border-r-[3px];
+  }
+
+  @media (max-width: 767px) {
+    .record-card-table,
+    .record-card-table tbody {
+      @apply block;
+    }
+
+    .record-card-table thead {
+      @apply sr-only;
+    }
+
+    .record-card-table tbody tr {
+      @apply mb-3 block;
+    }
+
+    .record-card-table tbody td {
+      @apply block border-x border-y-0 px-5 py-3 text-left;
+    }
+
+    .record-card-table tbody td::before {
+      @apply mb-1 block text-xs font-semibold uppercase text-secondary;
+      content: attr(data-label);
+    }
+
+    .record-card-table tbody td:first-child {
+      @apply border-t;
+    }
+
+    .record-card-table tbody td:last-child {
+      @apply border-b;
+    }
+
+    .record-card-table tbody td:first-child::before,
+    .record-card-table tbody td:last-child::before {
+      @apply static h-auto w-auto border-0;
+      content: attr(data-label);
+    }
+
+    .record-card-table:where(:not(.record-card-table-plain)) tbody td:first-child::after,
+    .record-card-table:where(:not(.record-card-table-plain)) tbody td:last-child::after {
+      @apply h-full w-full;
+      border: 0;
+      --card-corner: linear-gradient(theme('colors.brand.DEFAULT'), theme('colors.brand.DEFAULT'));
+      background-image: var(--card-corner), var(--card-corner), var(--card-corner), var(--card-corner);
+      background-size: 16px 3px, 3px 16px, 16px 3px, 3px 16px;
+      background-repeat: no-repeat;
+    }
+
+    .record-card-table tbody td:first-child::after {
+      background-position: top left, top left, top right, top right;
+    }
+
+    .record-card-table tbody td:last-child::after {
+      background-position: bottom left, bottom left, bottom right, bottom right;
+    }
+
+    .record-card-table .record-card-actions {
+      @apply justify-start;
+    }
+
+    .navbar-link:hover {
+      text-shadow: 0.4px 0 currentColor, -0.4px 0 currentColor;
+    }
+
+  }
+
+}
+
+@layer utilities {
+  .dark .bg-brand {
+    background-color: rgb(var(--color-brand-action) / 1);
+  }
+
+  .dark .hover\:bg-brand-hover:hover {
+    background-color: rgb(var(--color-brand-action-hover) / 1);
+  }
+
+  .dark .bg-brand.text-white {
+    @apply text-foreground;
+  }
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}

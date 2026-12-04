@@ -1,0 +1,15 @@
+estructura de pruebas del frontend (TESTS)
+
+tests/
+├── __tests__/
+│   ├── Button.test.tsx
+│   ├── ClientsTable.test.tsx
+│   ├── hardeningService.test.ts
+│   ├── LoginForm.test.tsx
+│   ├── LoginPage.test.tsx
+│   ├── Navbar.test.tsx
+│   ├── ProfilesList.test.tsx
+│   ├── test-utils.test.tsx
+│   └── theme.test.ts
+├── setup.ts
+└── test-utils.tsx
