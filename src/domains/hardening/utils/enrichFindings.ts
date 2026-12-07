@@ -1,4 +1,4 @@
-import { RuleSeverity, type Finding, type RuleCatalogItem } from '../hardening.types';
+import type { Finding, RuleCatalogItem } from '../hardening.types';
 import { findRuleInLookup, type RuleLookup } from './ruleOrdering';
 
 export const enrichFindings = (
@@ -10,11 +10,7 @@ export const enrichFindings = (
 
     return {
       ...finding,
-      compliance_score:
-        finding.compliance_score ??
-        (finding.status === 'PASSED' ? 100 : finding.status === 'PARTIAL' ? 50 : 0),
       rule_name: finding.rule_name || matchedRule?.name || finding.rule_code || finding.rule_id || '',
       category: finding.category || matchedRule?.category || 'General',
-      severity: finding.severity || matchedRule?.default_severity || RuleSeverity.MEDIUM,
     };
   });

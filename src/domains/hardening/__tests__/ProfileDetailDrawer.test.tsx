@@ -19,9 +19,9 @@ describe('ProfileDetailDrawer', () => {
       category: 'COMPLIANCE', standard: 'CIS', profile_type: 'SYSTEM',
       created_at: '2026-01-01', updated_at: '2026-01-01',
       rules: severities.map((severity, index) => ({
-        id: `rule-${index}`, profile_id: 'profile-1', rule_id: `1.${index + 1}`,
+        database_id: `rule-${index}`, profile_id: 'profile-1', id: `1.${index + 1}`,
         title: `Regla ${index + 1}`, severity, scope: 'GLOBAL',
-        target_endpoint: 'system/global', condition: { type: 'single_record' },
+        entity: 'system/global', checks: [{ field: 'admintimeout', operator: 'lte', value: 10 }],
         remediation: 'config system global\n set admintimeout 10\nend',
       })),
     };
@@ -39,7 +39,7 @@ describe('ProfileDetailDrawer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Regla 1/ }));
     expect(screen.getByText('system/global')).toBeInTheDocument();
-    expect(screen.getByText(/single_record/).closest('pre')).toHaveClass('text-slate-200');
+    expect(screen.getByText(/"operator": "lte"/).closest('pre')).toHaveClass('text-slate-200');
     expect(screen.getByText(/set admintimeout 10/).closest('pre')).toHaveClass('text-slate-200');
   });
 

@@ -71,10 +71,10 @@ const DrawerBody: React.FC<{ profileId: string; onClose: () => void }> = ({
       .filter(
         (rule) =>
           !needle ||
-          rule.rule_id.toLowerCase().includes(needle) ||
+          rule.id.toLowerCase().includes(needle) ||
           rule.title.toLowerCase().includes(needle)
       )
-      .sort((a, b) => compareRuleIds(a.rule_id, b.rule_id));
+      .sort((a, b) => compareRuleIds(a.id, b.id));
   }, [detail, query, severityFilter, scopeFilter]);
 
   const toggle = (ruleId: string) =>
@@ -178,13 +178,13 @@ const DrawerBody: React.FC<{ profileId: string; onClose: () => void }> = ({
                   <p className="p-4 text-sm text-secondary">Ninguna regla coincide con los filtros.</p>
                 )}
                 {filteredRules.map((rule) => {
-                  const isExpanded = expanded.has(rule.id);
-                  const operators = collectOperators(rule.condition);
+                  const isExpanded = expanded.has(rule.database_id);
+                  const operators = collectOperators({ checks: rule.checks, logic: rule.logic });
                   return (
-                    <div key={rule.id}>
+                    <div key={rule.database_id}>
                       <button
                         type="button"
-                        onClick={() => toggle(rule.id)}
+                        onClick={() => toggle(rule.database_id)}
                         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-canvas cursor-pointer"
                       >
                         {isExpanded ? (
@@ -193,7 +193,7 @@ const DrawerBody: React.FC<{ profileId: string; onClose: () => void }> = ({
                           <ChevronRight className="w-4 h-4 text-secondary shrink-0" />
                         )}
                         <span className="font-mono font-bold text-brand text-xs whitespace-nowrap">
-                          {rule.rule_id}
+                          {rule.id}
                         </span>
                         <span className="flex-1 text-xs font-semibold text-foreground">{rule.title}</span>
                         <span className="text-[10px] font-bold text-secondary uppercase">{rule.scope}</span>
@@ -215,7 +215,7 @@ const DrawerBody: React.FC<{ profileId: string; onClose: () => void }> = ({
                           {rule.description && <p>{rule.description}</p>}
                           <p>
                             <span className="font-semibold text-secondary">Endpoint objetivo: </span>
-                            <span className="font-mono text-purple-700 dark:text-secondary">{rule.target_endpoint}</span>
+                            <span className="font-mono text-purple-700 dark:text-secondary">{rule.entity}</span>
                           </p>
                           <p>
                             <span className="font-semibold text-secondary">Operador lógico: </span>
@@ -238,7 +238,7 @@ const DrawerBody: React.FC<{ profileId: string; onClose: () => void }> = ({
                           <div>
                             <p className="font-semibold text-secondary mb-1">Condición</p>
                             <pre className="bg-code text-slate-200 font-mono border border-ui rounded-md p-3 overflow-x-auto">
-                              {JSON.stringify(rule.condition, null, 2)}
+                              {JSON.stringify(rule.checks, null, 2)}
                             </pre>
                           </div>
                         </div>

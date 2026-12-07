@@ -39,14 +39,14 @@ export const SEVERITY_LABELS: Record<RuleSeverity, string> = {
 
 export const STATUS_BADGE_CLASSES: Record<FindingStatus | string, string> = {
   PASSED: 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-  PARTIAL: 'bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+  PARTIAL: 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
   FAILED: 'bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800',
   NOT_APPLICABLE: 'bg-muted text-secondary border-ui',
 };
 
 export const STATUS_TEXT_CLASSES: Record<FindingStatus, string> = {
   PASSED: 'text-emerald-800 dark:text-emerald-300',
-  PARTIAL: 'text-amber-600 dark:text-amber-300',
+  PARTIAL: 'text-amber-800 dark:text-amber-300',
   FAILED: 'text-rose-800 dark:text-rose-300',
   NOT_APPLICABLE: 'text-secondary',
 };

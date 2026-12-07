@@ -227,7 +227,7 @@ export const CreateDeviceModal: React.FC<CreateDeviceModalProps> = ({
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Ej: FW-Local-Bifrost"
+                placeholder="Nombre descriptivo del firewall"
                 className="w-full text-sm px-3.5 py-2 border border-ui rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
               />
             </div>
@@ -268,7 +268,7 @@ export const CreateDeviceModal: React.FC<CreateDeviceModalProps> = ({
                 required
                 value={formData.host}
                 onChange={(e) => updateConnectionDetails({ host: e.target.value })}
-                placeholder="172.20.69.249"
+                placeholder="IP o FQDN del firewall"
                 className="w-full text-sm px-3.5 py-2 border border-ui rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all font-mono"
               />
             </div>

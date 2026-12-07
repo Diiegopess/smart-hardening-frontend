@@ -33,8 +33,8 @@ vi.mock('../useHardening', () => ({
 }));
 
 vi.mock('../shared/AuditSummaryMetrics', () => ({
-  AuditSummaryMetrics: ({ report }: { report: { total_partial?: number } }) => (
-    <div data-testid="partial-count">{report.total_partial ?? 0}</div>
+  AuditSummaryMetrics: ({ report }: { report: { total_failed?: number } }) => (
+    <div data-testid="failed-count">{report.total_failed ?? 0}</div>
   ),
 }));
 
@@ -52,8 +52,8 @@ const fullReport: FullDeviceAuditReport = {
     execution_type: 'ASSIGNED_PROFILE',
     score: 50,
     total_passed: 0,
-    total_partial: 1,
-    total_failed: 0,
+    total_partial: 0,
+    total_failed: 1,
     total_not_applicable: 0,
     executed_at: '2026-10-26T12:00:00Z',
     findings: [],
@@ -64,11 +64,11 @@ const fullReport: FullDeviceAuditReport = {
     report_id: 'root-report',
     score: 50,
     total_passed: 0,
-    total_partial: 2,
-    total_failed: 0,
+    total_partial: 0,
+    total_failed: 2,
     total_not_applicable: 0,
     findings: [{
-      rule_id: 'rule-1', scope: 'VDOM', status: 'PARTIAL',
+      rule_id: 'rule-1', scope: 'VDOM', status: 'FAILED',
       severity: 'HIGH', compliance_score: 50,
     }],
   }],
@@ -149,13 +149,13 @@ describe('AuditRunner full-device results', () => {
     });
 
     await screen.findByRole('button', { name: /Visión General Consolidada/ });
-    expect(screen.getByTestId('partial-count').textContent).toBe('3');
+    expect(screen.getByTestId('failed-count').textContent).toBe('3');
 
     fireEvent.click(screen.getByRole('button', { name: /Chasis Maestro/ }));
-    expect(screen.getByTestId('partial-count').textContent).toBe('1');
+    expect(screen.getByTestId('failed-count').textContent).toBe('1');
 
     fireEvent.click(screen.getByRole('button', { name: /root/ }));
-    expect(screen.getByTestId('partial-count').textContent).toBe('2');
+    expect(screen.getByTestId('failed-count').textContent).toBe('2');
   });
 
   it.each([

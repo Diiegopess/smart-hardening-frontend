@@ -10,7 +10,6 @@ import type { Finding, FullDeviceAuditReport } from '../hardening.types';
 const finding = (partition_name: string | null): Finding => ({
   rule_id: 'rule',
   rule_rationale: 'Protege el sistema',
-  is_collection: true,
   status: 'FAILED',
   severity: 'HIGH',
   compliance_score: 0,
@@ -57,7 +56,7 @@ describe('buildFullDeviceScopeExportPayload', () => {
     { globalFindings: [] },
     { globalFindings: [{ ...finding(null), status: 'NOT_APPLICABLE' as const, compliance_score: 100 }] },
   ])(
-    'does not invent compliance for an empty or all-N/A global scope ($globalFindings)',
+    'uses the evaluator score for an empty or all-N/A global scope ($globalFindings)',
     ({ globalFindings }) => {
       const rebuilt = buildFullDeviceReportFromSnapshot({
         ...report.global_chassis_report,
@@ -71,11 +70,30 @@ describe('buildFullDeviceScopeExportPayload', () => {
       });
 
       expect(rebuilt?.overall_score).toBe(0);
-      expect(rebuilt?.global_chassis_report.score).toBe(0);
+      expect(rebuilt?.global_chassis_report.score).toBe(100);
       expect(rebuilt?.partition_reports[0].score).toBe(0);
-      expect(buildFullDeviceScopeExportPayload(rebuilt!, 'GLOBAL').score).toBe(0);
+      expect(buildFullDeviceScopeExportPayload(rebuilt!, 'GLOBAL').score).toBe(100);
     }
   );
+
+  it('counts partial controls and averages their scores when rebuilding a scope', () => {
+    const rebuilt = buildFullDeviceReportFromSnapshot({
+      ...report.global_chassis_report,
+      findings: [
+        { ...finding(null), status: 'PASSED', compliance_score: 100 },
+        { ...finding(null), status: 'PARTIAL', compliance_score: 50 },
+        { ...finding('root'), partition_id: 'p-root' },
+      ],
+    });
+
+    expect(rebuilt?.global_chassis_report.score).toBe(75);
+    expect(rebuilt?.global_chassis_report.total_partial).toBe(1);
+    expect(rebuilt?.global_chassis_report.total_failed).toBe(0);
+    const payload = buildFullDeviceScopeExportPayload(rebuilt!, 'GLOBAL');
+    expect(payload.total_partial).toBe(1);
+    expect(payload.sections?.[0].total_partial).toBe(1);
+    expect(payload.findings[1].status).toBe('PARTIAL');
+  });
 
   it('exports only the selected partition of the unified master report', () => {
     const payload = buildFullDeviceScopeExportPayload(report, 'p-root');
@@ -83,7 +101,6 @@ describe('buildFullDeviceScopeExportPayload', () => {
     expect(payload.score).toBe(0);
     expect(payload.total_failed).toBe(1);
     expect(payload.findings).toEqual([finding('root')]);
-    expect(payload.sections?.[0].findings[0].is_collection).toBe(true);
     expect(payload.sections?.[0].findings[0].rule_rationale).toBe('Protege el sistema');
     expect(payload.sections?.[0].name).toBe('Partición: root');
   });

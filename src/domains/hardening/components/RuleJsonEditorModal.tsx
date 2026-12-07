@@ -17,17 +17,13 @@ interface RuleJsonEditorModalProps {
 }
 
 const TEMPLATE: HardeningRuleItem = {
-  rule_id: 'CUSTOM-001',
+  id: 'CUSTOM-001',
   title: 'Nueva regla',
   description: '',
   severity: 'MEDIUM',
   scope: 'GLOBAL',
-  target_endpoint: 'system/global',
-  condition: {
-    type: 'single_record',
-    target_path: 'results',
-    checks: [{ field: 'admintimeout', operator: 'lte', value: 10 }],
-  },
+  entity: 'system/global',
+  checks: [{ field: 'admintimeout', operator: 'lte', value: 10 }],
   remediation: '',
   rationale: '',
 };
@@ -55,15 +51,15 @@ const EditorBody: React.FC<Omit<RuleJsonEditorModalProps, 'isOpen'>> = ({
       .then((detail) => {
         if (cancelled) return;
         const {
-          id: _id,
+          database_id: _databaseId,
           profile_id: _profileId,
           is_enabled: _isEnabled,
           ...rule
         } = detail;
-        void _id;
+        void _databaseId;
         void _profileId;
         void _isEnabled;
-        setRuleCode(rule.rule_id);
+        setRuleCode(rule.id);
         setText(JSON.stringify(rule, null, 2));
       })
       .catch((err: unknown) => {
@@ -136,7 +132,7 @@ const EditorBody: React.FC<Omit<RuleJsonEditorModalProps, 'isOpen'>> = ({
               </h3>
               <p className="text-xs text-secondary">
                 {isEdit
-                  ? 'El rule_id es el código de la regla y no puede repetirse dentro del perfil.'
+                  ? 'El id es el código de la regla y no puede repetirse dentro del perfil.'
                   : 'La regla se agregará al perfil seleccionado.'}
               </p>
             </div>

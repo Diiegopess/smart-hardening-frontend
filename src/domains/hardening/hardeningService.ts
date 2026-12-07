@@ -275,7 +275,7 @@ export const hardeningService = {
     const blobUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = `${data.rule_id || ruleId}.json`;
+    link.download = `${data.id || ruleId}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();

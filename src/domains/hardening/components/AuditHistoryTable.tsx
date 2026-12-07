@@ -313,7 +313,7 @@ export const AuditHistoryTable: React.FC<AuditHistoryTableProps> = ({
                       {item.total_passed ?? 0}
                     </td>
                     <td className="px-4 py-3 align-middle text-center font-bold text-amber-600">
-                      {item.total_partial ?? 0}
+                      {item.total_partial}
                     </td>
                     <td className="px-4 py-3 align-middle text-center font-bold text-red-600">
                       {item.total_failed ?? 0}

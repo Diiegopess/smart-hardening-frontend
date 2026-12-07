@@ -8,16 +8,15 @@ import type {
   PartitionAuditSummary,
 } from './hardening.types';
 
-// Replica el cálculo del evaluador: promedio de cumplimiento excluyendo N/A (0 si no hay evaluables).
+// Replica el promedio de puntuaciones de los controles aplicables.
 const summarizeScopeFindings = (findings: Finding[]) => {
   const evaluable = findings.filter((finding) => finding.status !== 'NOT_APPLICABLE');
   const score = evaluable.length
     ? Math.round(
-        (evaluable.reduce((total, finding) => total + (finding.compliance_score ?? 0), 0) /
-          evaluable.length) *
-          100
+        (evaluable.reduce((sum, finding) => sum + finding.compliance_score, 0) /
+          evaluable.length) * 100
       ) / 100
-    : 0;
+    : 100;
   return {
     score,
     total_passed: findings.filter((finding) => finding.status === 'PASSED').length,
@@ -91,7 +90,7 @@ export const buildFullDeviceExportPayload = (
       name: 'Chasis Maestro (Global)',
       score: global.score,
       total_passed: global.total_passed,
-      total_partial: global.total_partial ?? 0,
+      total_partial: global.total_partial,
       total_failed: global.total_failed,
       total_not_applicable: global.total_not_applicable,
       findings: global.findings,
@@ -100,7 +99,7 @@ export const buildFullDeviceExportPayload = (
       name: `Partición: ${partition.partition_name}`,
       score: partition.score,
       total_passed: partition.total_passed,
-      total_partial: partition.total_partial ?? 0,
+      total_partial: partition.total_partial,
       total_failed: partition.total_failed,
       total_not_applicable: partition.total_not_applicable,
       findings: partition.findings,
@@ -116,7 +115,7 @@ export const buildFullDeviceExportPayload = (
     firmware_version_evaluated: report.firmware_version_evaluated,
     score: report.overall_score,
     total_passed: sections.reduce((total, section) => total + section.total_passed, 0),
-    total_partial: sections.reduce((total, section) => total + (section.total_partial ?? 0), 0),
+    total_partial: sections.reduce((total, section) => total + section.total_partial, 0),
     total_failed: sections.reduce((total, section) => total + section.total_failed, 0),
     total_not_applicable: sections.reduce(
       (total, section) => total + section.total_not_applicable,
@@ -150,7 +149,7 @@ export const buildFullDeviceScopeExportPayload = (
     firmware_version_evaluated: report.firmware_version_evaluated,
     score: section.score,
     total_passed: section.total_passed,
-    total_partial: section.total_partial ?? 0,
+    total_partial: section.total_partial,
     total_failed: section.total_failed,
     total_not_applicable: section.total_not_applicable,
     executed_at: report.executed_at,
@@ -160,7 +159,7 @@ export const buildFullDeviceScopeExportPayload = (
         name: partition ? `Partición: ${partition.partition_name}` : 'Chasis Maestro (Global)',
         score: section.score,
         total_passed: section.total_passed,
-        total_partial: section.total_partial ?? 0,
+        total_partial: section.total_partial,
         total_failed: section.total_failed,
         total_not_applicable: section.total_not_applicable,
         findings: section.findings,
@@ -177,7 +176,7 @@ export const buildAuditReportExportPayload = (report: AuditReport): AuditReportE
   const totals = {
     score: report.score,
     total_passed: report.total_passed,
-    total_partial: report.total_partial ?? 0,
+    total_partial: report.total_partial,
     total_failed: report.total_failed,
     total_not_applicable: report.total_not_applicable,
   };
@@ -216,7 +215,7 @@ export const buildBackupExportPayload = (
           name: 'Chasis Maestro (Global)',
           score: global.score,
           total_passed: global.total_passed,
-          total_partial: global.total_partial ?? 0,
+          total_partial: global.total_partial,
           total_failed: global.total_failed,
           total_not_applicable: global.total_not_applicable,
           findings: global.findings,
@@ -225,7 +224,7 @@ export const buildBackupExportPayload = (
           name: `VDOM: ${vdom.vdom_name}`,
           score: vdom.score,
           total_passed: vdom.total_passed,
-          total_partial: vdom.total_partial ?? 0,
+          total_partial: vdom.total_partial,
           total_failed: vdom.total_failed,
           total_not_applicable: vdom.total_not_applicable,
           findings: vdom.findings,

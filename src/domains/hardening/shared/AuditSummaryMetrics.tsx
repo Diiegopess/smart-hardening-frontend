@@ -39,7 +39,7 @@ export const AuditSummaryMetrics: React.FC<AuditSummaryMetricsProps> = ({
 
   const evaluatedCount =
     report.total_passed +
-    (report.total_partial ?? 0) +
+    report.total_partial +
     report.total_failed +
     report.total_not_applicable;
   const effectiveCount = evaluatedCount - report.total_not_applicable;
@@ -49,7 +49,7 @@ export const AuditSummaryMetrics: React.FC<AuditSummaryMetricsProps> = ({
   const metrics = [
     { status: 'ALL' as const, label: 'Evaluadas', count: evaluatedCount, hoverStyles: 'hover:bg-muted dark:hover:bg-muted' },
     { status: 'PASSED' as const, label: 'Aprobadas', count: report.total_passed, hoverStyles: 'hover:bg-emerald-50 dark:hover:bg-muted' },
-    { status: 'PARTIAL' as const, label: 'Parciales', count: report.total_partial ?? 0, hoverStyles: 'hover:bg-amber-50 dark:hover:bg-muted' },
+    { status: 'PARTIAL' as const, label: 'Parciales', count: report.total_partial, hoverStyles: 'hover:bg-amber-50 dark:hover:bg-muted' },
     { status: 'FAILED' as const, label: 'Fallidas', count: report.total_failed, hoverStyles: 'hover:bg-rose-50 dark:hover:bg-muted' },
     { status: 'NOT_APPLICABLE' as const, label: 'No Aplican', count: report.total_not_applicable ?? 0, hoverStyles: 'hover:bg-slate-50 dark:hover:bg-muted' },
   ];
@@ -123,8 +123,7 @@ export const AuditSummaryMetrics: React.FC<AuditSummaryMetricsProps> = ({
             </div>
             {effectiveCount === 0 && (
               <p className="text-xs text-secondary">
-                Sin reglas efectivamente evaluadas. Este ámbito no aporta al promedio consolidado;
-                su 0% no representa un incumplimiento.
+                Sin reglas efectivamente evaluadas. Este ámbito no aporta al puntaje consolidado.
               </p>
             )}
           </div>

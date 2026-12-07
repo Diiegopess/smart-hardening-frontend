@@ -8,6 +8,8 @@ import { AuditSummaryMetrics } from '../shared/AuditSummaryMetrics';
 import { AuditResultsFilterProvider } from '../shared/AuditResultsFilterContext';
 import { hardeningService } from '../hardeningService';
 import { resultScopeButtonClass } from '../utils/hardeningUI';
+import { enrichFindings } from '../utils/enrichFindings';
+import { buildRuleLookup } from '../utils/ruleOrdering';
 
 vi.mock('../hardeningService', () => ({
   hardeningService: {
@@ -38,6 +40,7 @@ const report: AuditReport = {
   executed_at: '2026-10-26T12:00:00Z',
   score: 100,
   total_passed: 1,
+  total_partial: 0,
   total_failed: 0,
   total_not_applicable: 0,
   findings: [finding],
@@ -67,7 +70,7 @@ describe('partition display', () => {
     expect(screen.getByText(label)).not.toHaveClass('border', 'bg-red-100', 'bg-orange-100', 'bg-amber-100', 'bg-blue-100');
     expect(screen.getAllByRole('columnheader')).toHaveLength(8);
     expect(screen.queryByText('Sin descripción disponible')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /custom-rule-1/ }));
+    fireEvent.click(within(screen.getAllByRole('row')[1]).getAllByRole('cell')[0].querySelector('button')!);
     expect(screen.getByText('Sin descripción disponible').closest('td')).toHaveAttribute('colspan', '5');
   });
 
@@ -76,7 +79,7 @@ describe('partition display', () => {
       ...finding,
       status: 'FAILED',
       compliance_score: 0,
-      current_value: 'status: disable',
+      details: { finding_translation: 'status: disable' },
     };
     render(
       <AuditResultsFilterProvider>
@@ -88,239 +91,243 @@ describe('partition display', () => {
     );
 
     expect(screen.getByText('No cumple')).toBeInTheDocument();
-    expect(screen.getByText(failed.current_value!)).toBeInTheDocument();
+    expect(screen.getByText('status: disable')).toBeInTheDocument();
     expect(screen.getByText('Fallidas: 1/1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remediación' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Fallidas:/ }));
-    expect(screen.getByText(failed.current_value!)).toBeInTheDocument();
+    expect(screen.getByText('status: disable')).toBeInTheDocument();
   });
 
-  it('shows backend technical evidence instead of a default-value badge', () => {
-    const technicalEvidence = 'Métodos de administración permitidos: https';
+  it('keeps the observed result separate from the remediation command', () => {
+    const command = 'config system global\n    set protection enable\nend';
+    const observed = 'config system global\n    set protection disable\nend';
     render(<AuditFindingsTable findings={[{
       ...finding,
       status: 'FAILED',
-      observed_summary: 'No cumple: se detectaron condiciones fuera del criterio.',
-      technical_evidence: technicalEvidence,
-      defaulted_fields: { 'system/global.admin-lockout-threshold': 3 },
-    }]} />);
-
-    expect(screen.getByText(technicalEvidence)).toBeInTheDocument();
-    expect(screen.queryByText('No cumple: se detectaron condiciones fuera del criterio.')).not.toBeInTheDocument();
-    expect(screen.queryByText('Valor predeterminado aplicado')).not.toBeInTheDocument();
-  });
-
-  it('shows backend remediation guidance even when there is no command', () => {
-    const guidance = 'Cambie el protocolo administrativo a una opción segura.';
-    render(
-      <AuditFindingsTable
-        findings={[{
-          ...finding,
-          status: 'FAILED',
-          remediation: guidance,
-          remediation_cmd: null,
-        }]}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remediación' }));
-
-    const dialog = within(screen.getByRole('dialog'));
-    expect(dialog.getByText(guidance)).toBeInTheDocument();
-    expect(dialog.queryByRole('pre')).not.toBeInTheDocument();
-  });
-
-  it('renders structured observed values instead of summaries or operator names', () => {
-    render(<AuditFindingsTable findings={[{
-      ...finding,
-      status: 'FAILED',
-      is_collection: true,
-      observed_summary: 'Resumen reservado para exportación.',
-      technical_evidence: 'Ninguna de las condiciones opcionales (any_of) se cumplió.',
-      compliance_criterion: 'Descripción larga del control repetida.',
+      expected_value: 'Protección habilitada',
+      remediation_cmd: command,
       details: {
+        finding_translation: 'La protección está deshabilitada.',
+        evidence_summary: observed,
         evidence: [{
-          subject: '990',
-          subject_label: 'Política',
+          subject: 'global',
           matched: false,
           observations: [{
-            field: 'internet-service',
-            field_label: 'Servicio ISDB de destino',
-            expected: 'Habilitado',
-            expected_display: 'Habilitado',
-            observed: 'disable',
-            observed_display: 'Deshabilitado',
-            matched: false,
+            field: 'protection', observed: 'disable', expected: 'enable', matched: false,
           }],
         }],
       },
     }]} />);
 
-    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
-    const criterionCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[6];
-    expect(observedCell).toHaveTextContent('Política 990');
-    expect(observedCell).toHaveTextContent('Servicio ISDB de destino: Deshabilitado');
-    expect(observedCell).not.toHaveTextContent('Habilitado');
-    expect(observedCell).not.toHaveTextContent('Encontrado:');
-    expect(observedCell).not.toHaveTextContent('coincide');
-    expect(criterionCell).toHaveTextContent('Descripción larga del control repetida.');
-    expect(criterionCell).toHaveTextContent('Servicio ISDB de destino: Habilitado');
-    expect(screen.getByText('Deshabilitado')).toBeInTheDocument();
-    expect(screen.queryByText('Resumen reservado para exportación.')).not.toBeInTheDocument();
-    expect(screen.queryByText(/any_of|equals/)).not.toBeInTheDocument();
+    const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[5]).toHaveTextContent('La protección está deshabilitada.');
+    expect(cells[5]).toHaveTextContent('Evidencia observada:');
+    expect(cells[5].textContent).toContain(observed);
+    expect(cells[5].textContent).not.toContain(command);
+    expect(cells[5]).not.toHaveTextContent('global: protection: disable');
+    fireEvent.click(screen.getByRole('button', { name: 'Remediación' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getAllByText('config system global', { exact: false })).toHaveLength(1);
+    expect(dialog.queryByText(/Evidencia observada:/)).not.toBeInTheDocument();
   });
 
-  it('shows detailed evidence for each compliant collection item', () => {
+  it('shows the backend result and observed configuration', () => {
+    const evidence = 'config system global\n    set hostname "FortiGate"\nend';
     render(<AuditFindingsTable findings={[{
       ...finding,
-      status: 'PASSED',
-      is_collection: true,
-      current_value: 'Todos los elementos evaluados (2) cumplen con la directriz',
+      status: 'FAILED',
+      expected_value: 'Configurar un nombre válido',
       details: {
-        evidence: ['admin-a', 'admin-b'].map((subject) => ({
-          subject,
-          subject_label: 'Nombre',
-          matched: true,
-          observations: [{
-            field: 'accprofile',
-            observed: subject === 'admin-a' ? 'super_admin' : 'readonly',
-            matched: true,
-          }],
-        })),
+        finding_translation: 'El nombre requiere revisión.',
+        evidence_summary: evidence,
       },
     }]} />);
 
-    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
-    expect(observedCell).toHaveTextContent('Nombre admin-a');
-    expect(observedCell).toHaveTextContent('Accprofile: super_admin');
-    expect(observedCell).toHaveTextContent('Nombre admin-b');
-    expect(observedCell).toHaveTextContent('Accprofile: readonly');
-    expect(observedCell).not.toHaveTextContent('Todos los elementos evaluados');
-    fireEvent.click(observedCell);
-    expect(observedCell.firstElementChild).not.toHaveClass('line-clamp-3');
+    const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[5]).toHaveTextContent('El nombre requiere revisión.');
+    expect(cells[5].textContent).toContain(evidence);
+    expect(cells[6]).toHaveTextContent('Configurar un nombre válido');
   });
 
-  it('merges repeated field evidence while retaining distinct expectations', () => {
+  it('identifies firmware defaults without exposing field names or values', () => {
     render(<AuditFindingsTable findings={[{
       ...finding,
-      details: {
-        evidence: [
-          {
-            matched: true,
-            observations: [{
-              field: 'hostname',
-              field_label: 'Nombre del dispositivo',
-              expected: 'Configurado (no vacío)',
-              observed: 'FortiGate',
-              matched: true,
-            }],
-          },
-          {
-            matched: true,
-            observations: [{
-              field: 'hostname',
-              field_label: 'Nombre del dispositivo',
-              expected: 'Distinto del patrón de fábrica',
-              observed: 'FortiGate',
-              matched: true,
-            }],
-          },
-        ],
-      },
+      details: { finding_translation: 'Resultado', evidence_summary: 'Configuración' },
+      defaulted_fields: { 'system/global.password': 'synthetic-secret' },
     }]} />);
 
     const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
-    expect(observedCell).toHaveTextContent(
-      'Nombre del dispositivo: FortiGate'
-    );
-    expect(within(observedCell).getAllByText('FortiGate')).toHaveLength(1);
-    const criterionCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[6];
-    expect(criterionCell).toHaveTextContent(
-      'Nombre del dispositivo: Configurado (no vacío); Distinto del patrón de fábrica'
-    );
-    expect(observedCell).not.toHaveTextContent('Encontrado:');
+    expect(observedCell).toHaveTextContent('Evidencia observada (configuración predeterminada):');
+    expect(observedCell).not.toHaveTextContent('system/global.password');
+    expect(observedCell).not.toHaveTextContent('synthetic-secret');
   });
 
-  it('uses collection evidence instead of its duplicate compliance percentage', () => {
-    const collectionFinding: Finding = {
-      ...finding,
-      status: 'PARTIAL',
-      is_collection: true,
-      compliance_score: 50,
-      current_value: '[wan1] allowaccess: https',
-      technical_evidence: 'Resultado de la evaluación de la colección: Parcial (50.0%).',
-      rule_description: 'Las interfaces WAN no deben exponer servicios administrativos.',
-      expected_value: 'allowaccess sin [https]\n(1/2 conformes)',
-    };
-    render(<AuditFindingsTable findings={[collectionFinding]} />);
-
-    const row = screen.getAllByRole('row')[1];
-    const cells = within(row).getAllByRole('cell');
-    expect(cells[5]).toHaveTextContent('[wan1] allowaccess: https');
-    expect(cells[5]).not.toHaveTextContent('50.0%');
-    expect(cells[6]).toHaveTextContent('allowaccess sin [https]');
-    expect(cells[6]).not.toHaveTextContent('1/2 conformes');
+  it('does not mark ordinary evidence as default configuration', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding, details: { evidence_summary: 'Configuración observada' },
+    }]} />);
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('Evidencia observada:');
+    expect(observedCell).not.toHaveTextContent('configuración predeterminada');
   });
 
-  it('lists every expected field value in the criterion column', () => {
+  it('indicates defaults even when separate evidence is unavailable', () => {
     render(<AuditFindingsTable findings={[{
       ...finding,
-      compliance_criterion: 'Verifica que los DNS sean válidos.',
+      details: { finding_translation: 'Resultado' },
+      defaulted_fields: { 'system/global.hostname': 'default' },
+    }]} />);
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('Evidencia observada (configuración predeterminada):');
+    expect(observedCell).toHaveTextContent('No disponible');
+    expect(observedCell).not.toHaveTextContent('system/global.hostname');
+  });
+
+  it('does not duplicate evidence that matches the result when defaults apply', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding,
+      details: { finding_translation: 'Configuración observada', evidence_summary: 'Configuración observada' },
+      defaulted_fields: { 'system/global.hostname': 'default' },
+    }]} />);
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('Evidencia observada (configuración predeterminada):');
+    expect(within(observedCell).getAllByText('Configuración observada')).toHaveLength(1);
+    expect(observedCell).not.toHaveTextContent('No disponible');
+  });
+
+  it('does not present a description as the compliance criterion', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding, rule_description: 'Descripción del control',
+    }]} />);
+    const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[6]).toHaveTextContent('No disponible');
+    expect(cells[6]).not.toHaveTextContent('Descripción del control');
+  });
+
+  it('does not invent severity or a score when the API omits them', () => {
+    const malformed: Finding[] = JSON.parse('[{"rule_id":"missing","status":"FAILED"}]');
+    const [result] = enrichFindings(malformed, buildRuleLookup([]));
+    expect(result.severity).toBeUndefined();
+    expect(result.compliance_score).toBeUndefined();
+    render(<AuditFindingsTable findings={[result]} />);
+    const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[3]).toHaveTextContent('No disponible');
+    expect(cells[4]).toHaveTextContent('No disponible');
+  });
+
+  it('provides keyboard-accessible sort, expansion and remediation controls', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding, status: 'FAILED', remediation_cmd: 'execute fix',
+      details: { finding_translation: 'Resultado', evidence_summary: 'Evidencia' },
+    }]} />);
+
+    const sort = screen.getByRole('button', { name: /Regla \/ ID/ });
+    expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(sort);
+    expect(sort.closest('th')).toHaveAttribute('aria-sort', 'descending');
+
+    const expand = screen.getByRole('button', { name: /custom-rule-1/ });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(expand);
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Evidencia')).toHaveClass('whitespace-pre-wrap');
+    expect(screen.getByText('Evidencia')).not.toHaveClass('overflow-x-auto');
+
+    const remediation = screen.getByRole('button', { name: 'Remediación' });
+    remediation.focus();
+    fireEvent.click(remediation);
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    const dialog = screen.getByRole('dialog', { name: /custom-rule-1/ });
+    const close = within(dialog).getByRole('button', { name: 'Cerrar' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(close, { key: 'Tab' });
+    expect(close).toHaveFocus();
+    const outerEscape = vi.fn();
+    document.addEventListener('keydown', outerEscape);
+    fireEvent.keyDown(close, { key: 'Escape' });
+    document.removeEventListener('keydown', outerEscape);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(remediation).toHaveFocus();
+    expect(outerEscape).not.toHaveBeenCalled();
+  });
+
+  it('preserves collection indentation and does not repeat identical evidence', () => {
+    const evidence = '    edit "zone-1"\n        set intrazone allow\n    next';
+    const { rerender } = render(<AuditFindingsTable findings={[{
+      ...finding,
+      status: 'FAILED',
+      details: { evidence_summary: evidence },
+    }]} />);
+
+    let observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell.querySelector('.font-mono')?.textContent).toBe(evidence);
+
+    rerender(<AuditFindingsTable findings={[{
+      ...finding,
+      status: 'FAILED',
+      details: { finding_translation: 'Resultado observado', evidence_summary: 'Resultado observado' },
+    }]} />);
+    observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(within(observedCell).getAllByText('Resultado observado')).toHaveLength(1);
+  });
+
+  it('uses observed field values when no textual result is available', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding,
+      status: 'FAILED',
       details: {
         evidence: [{
-          matched: true,
-          observations: [
-            {
-              field: 'primary',
-              field_label: 'Servidor DNS primario',
-              expected: 'Ninguno de: No configurado',
-              observed: '172.16.5.214',
-              matched: true,
-            },
-            {
-              field: 'secondary',
-              field_label: 'Servidor DNS secundario',
-              expected: 'Ninguno de: No configurado',
-              observed: '172.16.5.100',
-              matched: true,
-            },
-          ],
+          matched: false,
+          observations: [{ field: 'status', observed: 'disable', matched: false }],
         }],
       },
     }]} />);
 
-    const row = screen.getAllByRole('row')[1];
-    const cells = within(row).getAllByRole('cell');
-    expect(cells[5]).toHaveTextContent('Servidor DNS primario: 172.16.5.214');
-    expect(cells[5]).toHaveTextContent('Servidor DNS secundario: 172.16.5.100');
-    expect(cells[6]).toHaveTextContent('Servidor DNS primario: Ninguno de: No configurado');
-    expect(cells[6]).toHaveTextContent('Servidor DNS secundario: Ninguno de: No configurado');
-    expect(cells[6]).toHaveTextContent('Verifica que los DNS sean válidos.');
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('status: disable');
+    expect(observedCell).not.toHaveTextContent('No disponible');
+    expect(observedCell).not.toHaveTextContent('config system global');
   });
 
-  it('adds visual spacing before every backend current-value entry', () => {
+  it('does not classify observations without a match result as failed', () => {
     render(<AuditFindingsTable findings={[{
       ...finding,
-      technical_evidence: [
-        'El valor observado para «Estado» no cumple el requisito.',
-        'Valor actual (status): Deshabilitado',
-        'El valor observado para «Umbral» no cumple el requisito.',
-        'Valor actual (threshold): 0',
-      ].join('\n'),
-      compliance_criterion: 'Condición uno\nCondición dos',
+      status: 'FAILED',
+      details: {
+        evidence: [{
+          observations: [{ field: 'status', observed: 'unknown', matched: null }],
+        }],
+      },
     }]} />);
 
-    const evidence = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
-    expect(evidence.textContent).toContain(
-      'El valor observado para «Estado» no cumple el requisito.\n\nValor actual (status): Deshabilitado'
-    );
-    expect(evidence.textContent).toContain(
-      'El valor observado para «Umbral» no cumple el requisito.\n\nValor actual (threshold): 0'
-    );
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('No disponible');
+    expect(observedCell).not.toHaveTextContent('status: unknown');
+  });
 
-    const resultRow = screen.getAllByRole('row')[1];
-    const criterionCell = within(resultRow).getAllByRole('cell')[6];
-    expect(criterionCell.firstElementChild).toHaveClass('leading-relaxed');
+  it('uses the not-applicable explanation from the backend template', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding,
+      status: 'NOT_APPLICABLE',
+      details: { finding_translation: 'La versión no admite este control.' },
+    }]} />);
+
+    expect(screen.getByText('La versión no admite este control.')).toBeInTheDocument();
+  });
+
+  it('shows firmware evidence for incompatible findings', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding,
+      status: 'NOT_APPLICABLE',
+      details: {
+        finding_translation: 'Fuera del rango de versiones.',
+        evidence_summary: 'Firmware: 7.2.8',
+      },
+    }]} />);
+
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('Fuera del rango de versiones.');
+    expect(observedCell).toHaveTextContent('Firmware: 7.2.8');
   });
 
   it('shows only the control description when expanding a finding', () => {
@@ -328,15 +335,13 @@ describe('partition display', () => {
       ...finding,
       rule_name: 'Nombre del control',
       rule_description: 'Descripción del control',
-      observed_summary: 'Resultado observado',
-      compliance_criterion: 'Criterio esperado',
-      finding_explanation: 'Interpretación del hallazgo',
-      rationale: 'Riesgo del control',
-      technical_evidence: 'Evidencia técnica',
+      expected_value: 'Criterio esperado',
+      rule_rationale: 'Riesgo del control',
+      details: { finding_translation: 'Resultado observado', evidence_summary: 'Evidencia técnica' },
     }]} />);
 
     expect(screen.queryByText('Descripción del control')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /custom-rule-1/ }));
+    fireEvent.click(within(screen.getAllByRole('row')[1]).getAllByRole('cell')[0].querySelector('button')!);
 
     expect(screen.getByText('Descripción del control')).toBeInTheDocument();
     expect(screen.queryByText('Interpretación del hallazgo')).not.toBeInTheDocument();
@@ -362,18 +367,16 @@ describe('partition display', () => {
     expect(screen.getByText(/Sin reglas efectivamente evaluadas/)).toBeInTheDocument();
   });
 
-  it('uses applicable rules as the partial denominator and shows only the not-applicable count', () => {
+  it('uses applicable rules as the denominator and shows only the not-applicable count', () => {
     render(<AuditSummaryMetrics report={{
       ...report,
       total_passed: 43,
-      total_partial: 8,
-      total_failed: 53,
+      total_failed: 61,
       total_not_applicable: 50,
     }} />);
 
     expect(screen.getByText('Aprobadas: 43/104')).toBeInTheDocument();
-    expect(screen.getByText('Parciales: 8/104')).toBeInTheDocument();
-    expect(screen.getByText('Fallidas: 53/104')).toBeInTheDocument();
+    expect(screen.getByText('Fallidas: 61/104')).toBeInTheDocument();
     expect(screen.getByText('No Aplican: 50')).toBeInTheDocument();
   });
 
@@ -428,7 +431,6 @@ describe('partition display', () => {
   it('conserva colores de cumplimiento y remediacion sin recuadros', () => {
     const findings = [
       { ...finding, status: 'PASSED' },
-      { ...finding, rule_id: 'partial', status: 'PARTIAL' },
       { ...finding, rule_id: 'failed', status: 'FAILED', remediation_cmd: 'config system global', reason: 'Motivo' },
     ] satisfies Finding[];
     render(
@@ -436,7 +438,6 @@ describe('partition display', () => {
         <AuditSummaryMetrics report={{
           ...report,
           total_passed: 1,
-          total_partial: 1,
           total_failed: 1,
           findings,
         }} />
@@ -444,7 +445,6 @@ describe('partition display', () => {
       </AuditResultsFilterProvider>,
     );
     expect(screen.getByText('Cumple')).toHaveClass('text-emerald-800');
-    expect(screen.getByText('Parcial')).toHaveClass('text-amber-600');
     expect(screen.getByText('No cumple')).toHaveClass('text-rose-800');
     const table = screen.getByRole('table');
     expect(table).not.toHaveClass('record-card-table');
@@ -503,58 +503,145 @@ describe('partition display', () => {
     expect(within(summary).getByRole('button', { name: /Aprobadas:/ }).className).toContain('dark:hover:bg-muted');
   });
 
+  it('filters partial findings and keeps remediation separate from the observed result', () => {
+    const partial = {
+      ...finding, rule_id: 'partial-zone', status: 'PARTIAL' as const,
+      compliance_score: 87.5, remediation_cmd: 'set intrazone deny',
+      details: { finding_translation: '7/8 zonas cumplen', evidence_summary: 'intrazone allow' },
+    };
+    const findings = [finding, partial];
+    render(
+      <AuditResultsFilterProvider>
+        <AuditSummaryMetrics report={{ ...report, total_partial: 1, findings }} />
+        <AuditFindingsTable findings={findings} />
+      </AuditResultsFilterProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Parciales: 1/2' }));
+    expect(screen.getByText('Parcial')).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /custom-rule-1/ })).not.toBeInTheDocument();
+    expect(screen.getByText('7/8 zonas cumplen')).toBeInTheDocument();
+    expect(screen.queryByText('set intrazone deny')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remediación' }));
+    expect(within(screen.getByRole('dialog')).getByText('set intrazone deny')).toBeInTheDocument();
+  });
+
+  it.each([34.9, (7000 / 20001) * 100])(
+    'shows score %s below the partial threshold without rounding it to 35',
+    (score) => {
+      const findings = [
+        { ...finding, rule_id: 'below', status: 'FAILED' as const, compliance_score: score },
+        { ...finding, rule_id: 'boundary', status: 'PARTIAL' as const, compliance_score: 35 },
+      ];
+      render(
+        <AuditResultsFilterProvider>
+          <AuditSummaryMetrics report={{
+            ...report, total_passed: 0, total_partial: 1, total_failed: 1, findings,
+          }} />
+          <AuditFindingsTable findings={findings} />
+        </AuditResultsFilterProvider>,
+      );
+      const below = screen.getByRole('row', { name: /below/ });
+      const boundary = screen.getByRole('row', { name: /boundary/ });
+      expect(within(below).getByText('No cumple')).toBeInTheDocument();
+      expect(within(below).getByText(`${score}%`)).toBeInTheDocument();
+      expect(within(boundary).getByText('Parcial')).toBeInTheDocument();
+      expect(within(boundary).getByText('35%')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Fallidas: 1/2' }));
+      expect(screen.getByRole('row', { name: /below/ })).toBeInTheDocument();
+      expect(screen.queryByRole('row', { name: /boundary/ })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Parciales: 1/2' }));
+      expect(screen.getByRole('row', { name: /boundary/ })).toBeInTheDocument();
+      expect(screen.queryByRole('row', { name: /below/ })).not.toBeInTheDocument();
+    },
+  );
+
   it('no cambia el fondo de evidencia y valor esperado al pasar el cursor', () => {
     render(<AuditFindingsTable findings={[{
       ...finding,
       status: 'FAILED',
-      current_value: 'valor actual',
+      details: { finding_translation: 'valor actual' },
       expected_value: 'valor esperado',
     }]} />);
 
-    for (const cell of screen.getAllByTitle('Haz clic para alternar vista completa')) {
+    const cells = within(screen.getByRole('row', { name: /custom-rule-1/ })).getAllByRole('cell');
+    for (const cell of [cells[5], cells[6]]) {
       expect(cell).not.toHaveClass('hover:bg-muted/60', 'transition-colors');
     }
   });
 
-  it('expande evidencia y criterio sin mostrar la descripción del control', () => {
+  it('expands and collapses the entire control by clicking its row', () => {
     render(<AuditFindingsTable findings={[{
       ...finding,
       status: 'FAILED',
-      current_value: 'valor actual',
+      details: { finding_translation: 'valor actual' },
       expected_value: 'valor esperado',
       rule_description: 'Descripción del control',
     }]} />);
 
-    const [currentCell, expectedCell] = screen.getAllByTitle('Haz clic para alternar vista completa');
+    const control = screen.getByRole('button', { name: /custom-rule-1/ });
+    const cells = within(screen.getByRole('row', { name: /custom-rule-1/ })).getAllByRole('cell');
+    const currentCell = cells[5];
+    const expectedCell = cells[6];
     const currentValue = currentCell.querySelector('div');
     const expectedValue = expectedCell.querySelector('div');
 
-    fireEvent.click(currentCell);
-
-    expect(currentValue).not.toHaveClass('line-clamp-3');
-    expect(expectedValue).not.toHaveClass('line-clamp-3');
-    expect(screen.queryByText('Descripción del control')).not.toBeInTheDocument();
-
-    fireEvent.click(expectedCell);
-
+    expect(screen.queryByRole('button', { name: /Ver más|Ver menos|Mostrar resultado completo|Mostrar criterio completo/ })).not.toBeInTheDocument();
+    expect(control).toHaveAttribute('aria-expanded', 'false');
     expect(currentValue).toHaveClass('line-clamp-3');
     expect(expectedValue).toHaveClass('line-clamp-3');
     expect(screen.queryByText('Descripción del control')).not.toBeInTheDocument();
 
-    fireEvent.click(expectedCell);
-
+    fireEvent.click(currentCell);
+    expect(control).toHaveAttribute('aria-expanded', 'true');
     expect(currentValue).not.toHaveClass('line-clamp-3');
     expect(expectedValue).not.toHaveClass('line-clamp-3');
+    expect(screen.getByText('Descripción del control')).toBeInTheDocument();
+
+    fireEvent.click(expectedCell);
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+    expect(currentValue).toHaveClass('line-clamp-3');
+    expect(expectedValue).toHaveClass('line-clamp-3');
     expect(screen.queryByText('Descripción del control')).not.toBeInTheDocument();
 
     fireEvent.click(currentCell);
-
-    expect(currentValue).toHaveClass('line-clamp-3');
-    expect(expectedValue).toHaveClass('line-clamp-3');
+    fireEvent.click(screen.getByText('Descripción del control'));
+    expect(control).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Descripción del control')).not.toBeInTheDocument();
   });
 
-  it('muestra la evidencia del hallazgo y el rationale después del comando', () => {
+  it('opens remediation without expanding or collapsing the row', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding, status: 'FAILED', remediation_cmd: 'execute fix',
+    }]} />);
+    const row = screen.getByRole('row', { name: /custom-rule-1/ });
+    const control = within(row).getByRole('button', { name: /custom-rule-1/ });
+    const remediation = within(row).getByRole('button', { name: 'Remediación' });
+    fireEvent.click(remediation);
+    expect(control).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar' }));
+    fireEvent.click(row);
+    expect(control).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(remediation);
+    expect(control).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('expands each control independently', () => {
+    const otherFinding = { ...finding, rule_id: 'other-rule' };
+    render(<AuditFindingsTable findings={[finding, otherFinding]} />);
+    const first = screen.getByRole('button', { name: /custom-rule-1/ });
+    const second = screen.getByRole('button', { name: /other-rule/ });
+    fireEvent.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(second);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('muestra el criterio y el rationale sin repetir la evidencia en remediación', () => {
     const evaluatedFinding: Finding = {
       ...finding,
       rule_code: '1.2',
@@ -562,11 +649,9 @@ describe('partition display', () => {
       rule_description: 'Descripción de la evaluación',
       rule_rationale: 'Previene riesgos del sistema.',
       status: 'FAILED',
-      observed_summary: 'Configuración observada',
-      compliance_criterion: 'Criterio esperado',
-      finding_explanation: 'La configuración no cumple.',
+      expected_value: 'Criterio esperado',
+      details: { evidence_summary: 'Evidencia interna del dispositivo' },
       reason: 'Interpretación anterior',
-      technical_evidence: 'Evidencia interna del dispositivo',
       remediation_cmd: 'set protection enable',
     };
     render(<AuditFindingsTable findings={[evaluatedFinding]} catalogRules={[{
@@ -579,13 +664,12 @@ describe('partition display', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByRole('heading', { name: /1\.2.*Control evaluado/ })).toBeInTheDocument();
     const complianceCriterion = dialog.getByText('Criterio esperado');
-    const observedEvidence = dialog.getByText(/Evidencia observada:/).closest('p')!;
     const rationale = dialog.getByText('Previene riesgos del sistema.');
     const command = dialog.getByText('set protection enable');
-    expect(complianceCriterion.closest('p')?.nextElementSibling).toBe(observedEvidence.closest('p'));
-    expect(observedEvidence).toHaveTextContent('Evidencia interna del dispositivo');
-    expect(observedEvidence.closest('p')?.nextElementSibling).toBe(command);
+    expect(complianceCriterion.closest('p')?.nextElementSibling).toBe(command);
     expect(command.nextElementSibling).toBe(rationale);
+    expect(dialog.queryByText(/Evidencia observada:/)).not.toBeInTheDocument();
+    expect(dialog.queryByText('Evidencia interna del dispositivo')).not.toBeInTheDocument();
     expect(dialog.queryByText('Configuración observada')).not.toBeInTheDocument();
     expect(dialog.queryByText('La configuración no cumple.')).not.toBeInTheDocument();
     expect(dialog.queryByText('Interpretación anterior')).not.toBeInTheDocument();
@@ -638,19 +722,18 @@ describe('partition display', () => {
     expect(within(notApplicableRow).getByText('No aplica')).toBeInTheDocument();
   });
 
-  it('renders NOT_APPLICABLE findings without the reason/warning box', () => {
+  it('renders the reason for NOT_APPLICABLE findings without a warning box', () => {
     const { container } = render(<AuditFindingsTable findings={[{
       ...finding,
       status: 'NOT_APPLICABLE',
       compliance_score: 0,
-      current_value: null,
       reason: 'Fuera del rango de versiones',
       expected_value: 'FortiOS >= 7.4',
     }]} />);
 
     expect(screen.getByText('No aplica')).toHaveClass('text-secondary', 'font-bold', 'uppercase');
     expect(screen.getByText('No aplica')).not.toHaveClass('border', 'bg-muted', 'rounded');
-    expect(screen.getAllByText('No disponible').length).toBeGreaterThan(0);
+    expect(screen.getByText('Fuera del rango de versiones')).toBeInTheDocument();
     expect(screen.queryByText(/Motivo:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/requisitos de compatibilidad/)).not.toBeInTheDocument();
     expect(container.querySelector('.bg-amber-50')).toBeNull();
@@ -683,7 +766,7 @@ describe('partition display', () => {
     vi.mocked(hardeningService.getAuditReports).mockResolvedValue([{
       ...report,
       total_passed: 0,
-      total_partial: 2,
+      total_failed: 2,
       device_id: report.device_id ?? null,
       partition_id: report.partition_id ?? null,
     }]);
@@ -713,7 +796,7 @@ describe('partition display', () => {
       total_failed: 0, total_not_applicable: 0, total_rules_evaluated: 2,
       findings: [rootFinding, contableFinding],
       global_report: {
-        score: 100, total_passed: 0, total_failed: 0,
+        score: 100, total_passed: 0, total_partial: 0, total_failed: 0,
         total_not_applicable: 0, findings: [],
       },
       vdom_reports: ['root', 'CONTABLE'].map((name) => ({

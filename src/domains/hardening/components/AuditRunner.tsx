@@ -196,6 +196,10 @@ export const AuditRunner: React.FC<AuditRunnerProps> = ({
         fullReport.global_chassis_report.total_passed +
         fullReport.partition_reports.reduce((acc, partition) => acc + partition.total_passed, 0);
 
+      const totalPartial =
+        fullReport.global_chassis_report.total_partial +
+        fullReport.partition_reports.reduce((acc, partition) => acc + partition.total_partial, 0);
+
       const totalFailed =
         fullReport.global_chassis_report.total_failed +
         fullReport.partition_reports.reduce((acc, partition) => acc + partition.total_failed, 0);
@@ -213,9 +217,7 @@ export const AuditRunner: React.FC<AuditRunnerProps> = ({
         firmware_version_evaluated: fullReport.firmware_version_evaluated,
         score: fullReport.overall_score,
         total_passed: totalPassed,
-        total_partial:
-          (fullReport.global_chassis_report.total_partial ?? 0) +
-          fullReport.partition_reports.reduce((acc, partition) => acc + (partition.total_partial ?? 0), 0),
+        total_partial: totalPartial,
         total_failed: totalFailed,
         total_not_applicable: totalNA,
         executed_at: fullReport.executed_at,

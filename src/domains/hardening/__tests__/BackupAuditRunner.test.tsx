@@ -113,10 +113,10 @@ describe('BackupAuditRunner in-memory evaluation', () => {
     expect(dialog.getByText('set protection enable')).toBeInTheDocument();
   });
 
-  it('preserves GLOBAL partial counts and never uses a catalog description as a command', async () => {
+  it('counts partially compliant GLOBAL controls and never uses a description as a command', async () => {
     const partial: Finding = {
       rule_id: 'rule-1', rule_code: 'TEST-1', status: 'PARTIAL', severity: 'HIGH',
-      compliance_score: 50, current_value: 'Configuración parcial', remediation_cmd: null,
+      compliance_score: 50, details: { finding_translation: 'Configuración parcial' }, remediation_cmd: null,
     };
     const catalog: RuleCatalogItem = {
       id: 'rule-1', code: 'TEST-1', name: 'Test', description: 'Esto no es un comando',
@@ -124,7 +124,7 @@ describe('BackupAuditRunner in-memory evaluation', () => {
       target_entity: 'system/global', compatibility: null,
     };
     mockedHardening.auditBackupFile.mockResolvedValue({
-      ...result, score: 50, overall_score: 50, total_partial: 1, total_rules_evaluated: 1,
+      ...result, score: 50, overall_score: 50, total_partial: 1, total_failed: 0, total_rules_evaluated: 1,
       findings: [partial],
       global_report: {
         score: 50, total_passed: 0, total_partial: 1, total_failed: 0,
@@ -152,6 +152,7 @@ describe('BackupAuditRunner in-memory evaluation', () => {
     expect(activeTab).not.toHaveClass('border-b-2');
     expect(screen.queryByText('Score Consolidado del Respaldo:')).not.toBeInTheDocument();
     expect(screen.getByText('Parciales: 1/1')).toBeInTheDocument();
+    expect(screen.getByText('Parcial')).toBeInTheDocument();
     expect(screen.getByText('Evaluadas: 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remediación' })).not.toBeInTheDocument();
   });

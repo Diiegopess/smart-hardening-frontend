@@ -18,10 +18,10 @@ describe('CreateDeviceModal', () => {
       />
     );
 
-    fireEvent.change(screen.getByPlaceholderText('Ej: FW-Local-Bifrost'), {
+    fireEvent.change(screen.getByPlaceholderText('Nombre descriptivo del firewall'), {
       target: { value: 'FW-Test' },
     });
-    fireEvent.change(screen.getByPlaceholderText('172.20.69.249'), {
+    fireEvent.change(screen.getByPlaceholderText('IP o FQDN del firewall'), {
       target: { value: 'firewall.example.test' },
     });
     fireEvent.change(screen.getByPlaceholderText('Pegar token global generado en FortiOS Admin'), {

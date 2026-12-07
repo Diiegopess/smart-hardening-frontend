@@ -25,6 +25,7 @@ const snapshot: AuditReport = {
   execution_type: 'ASSIGNED_PROFILE',
   score: 75,
   total_passed: 3,
+  total_partial: 0,
   total_failed: 1,
   total_not_applicable: 0,
   executed_at: '2026-10-26T12:00:00Z',

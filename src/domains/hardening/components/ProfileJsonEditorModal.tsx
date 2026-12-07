@@ -53,19 +53,12 @@ const EditorBody: React.FC<Omit<ProfileJsonEditorModalProps, 'isOpen'>> = ({
           version: detail.version,
           target_platform: detail.target_platform,
           category: detail.category as HardeningProfileImportPayload['category'],
-          rules: detail.rules.map((rule) => ({
-              rule_id: rule.rule_id,
-              title: rule.title,
-              description: rule.description,
-              severity: rule.severity,
-              scope: rule.scope,
-              target_endpoint: rule.target_endpoint,
-              condition: rule.condition,
-              remediation: rule.remediation,
-              rationale: rule.rationale,
-              category: rule.category,
-              compatibility: rule.compatibility,
-            })),
+          rules: detail.rules.map(({ database_id, profile_id, is_enabled, ...rule }) => {
+            void database_id;
+            void profile_id;
+            void is_enabled;
+            return rule;
+          }),
         };
         setText(JSON.stringify(payload, null, 2));
       })

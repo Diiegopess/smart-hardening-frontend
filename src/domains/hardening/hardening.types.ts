@@ -104,45 +104,35 @@ export interface Finding {
   rule_name?: string | null;
   rule_description?: string | null;
   rule_rationale?: string | null;
-  is_collection?: boolean;
   status: FindingStatus;
   severity: RuleSeverity;
   compliance_score: number;
-  current_value?: string | null;
   expected_value?: string | null;
   remediation_cmd?: string | null;
-  observed_summary?: string | null;
-  compliance_criterion?: string | null;
-  technical_evidence?: string | null;
-  finding_explanation?: string | null;
-  rationale?: string | null;
-  remediation?: string | null;
   defaulted_fields?: Record<string, unknown>;
   category?: string | null;
   reason?: string | null;
-  raw_evidence?: string | null;
   details?: FindingDetails | null;
 }
 
 export interface FindingObservation {
-  field: string;
-  field_label?: string;
-  expected?: string;
-  expected_display?: string;
-  observed: string;
-  observed_display?: string;
-  matched: boolean;
+  field?: string | null;
+  expected?: string | null;
+  observed?: string | null;
+  matched?: boolean | null;
 }
 
 export interface FindingEvidenceGroup {
   subject?: string | null;
   subject_label?: string | null;
-  matched: boolean;
+  matched?: boolean | null;
   observations: FindingObservation[];
 }
 
 export interface FindingDetails extends JsonObject {
   evidence?: FindingEvidenceGroup[];
+  finding_translation?: string;
+  evidence_summary?: string;
 }
 
 export interface AuditReport {
@@ -156,7 +146,7 @@ export interface AuditReport {
   firmware_version_evaluated?: string | null;
   score: number;
   total_passed: number;
-  total_partial?: number;
+  total_partial: number;
   total_failed: number;
   total_not_applicable: number;
   executed_at: string;
@@ -263,8 +253,6 @@ export interface RuleCatalogItem {
   target_entity: string | null;
   is_enabled?: boolean;
   compatibility: JsonObject | null;
-  compliance_criterion?: string | null;
-  finding_explanation?: string | null;
   rationale?: string | null;
 }
 
@@ -313,7 +301,7 @@ export interface BackupDeviceInfo extends JsonObject {
 export interface BackupScopeReport extends JsonObject {
   score: number;
   total_passed: number;
-  total_partial?: number;
+  total_partial: number;
   total_failed: number;
   total_not_applicable: number;
   findings: BackupFinding[];
@@ -354,13 +342,25 @@ export interface BackupAuditMultipartFields {
 
 export interface HardeningRuleItem {
   /** Código funcional de la regla (no su UUID). */
-  rule_id: string;
+  id: string;
   title: string;
   description?: string | null;
   severity?: RuleSeverity;
   scope?: RuleScope;
-  target_endpoint: string;
-  condition: JsonObject;
+  entity: string;
+  fields?: string[];
+  entities?: string[];
+  quantifier?: 'all' | 'any';
+  logic?: 'AND' | 'OR';
+  checks: JsonObject[];
+  where?: JsonObject;
+  precondition?: JsonObject;
+  require_non_empty?: boolean;
+  aggregation?: string | null;
+  requirement?: string | null;
+  output_template?: JsonObject;
+  min_version?: string | null;
+  max_version?: string | null;
   remediation?: string | null;
   rationale?: string | null;
   category?: string | null;
@@ -369,7 +369,7 @@ export interface HardeningRuleItem {
 
 export interface HardeningRuleDetail extends HardeningRuleItem {
   /** UUID de la regla. */
-  id: string;
+  database_id: string;
   profile_id: string;
   severity: RuleSeverity;
   scope: RuleScope;
