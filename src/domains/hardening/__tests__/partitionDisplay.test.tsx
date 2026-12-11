@@ -122,9 +122,11 @@ describe('partition display', () => {
     const cells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
     expect(cells[5]).toHaveTextContent('La protección está deshabilitada.');
     expect(cells[5]).toHaveTextContent('Evidencia observada:');
-    expect(cells[5].textContent).toContain(observed);
+    expect(cells[5]).toHaveTextContent('protection: disable');
     expect(cells[5].textContent).not.toContain(command);
-    expect(cells[5]).not.toHaveTextContent('global: protection: disable');
+    expect(cells[5]).not.toHaveTextContent(observed);
+    expect(cells[5]).not.toHaveTextContent('enable');
+    expect(cells[5]).not.toHaveTextContent('No cumple');
     fireEvent.click(screen.getByRole('button', { name: 'Remediación' }));
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getAllByText('config system global', { exact: false })).toHaveLength(1);
@@ -147,6 +149,36 @@ describe('partition display', () => {
     expect(cells[5]).toHaveTextContent('El nombre requiere revisión.');
     expect(cells[5].textContent).toContain(evidence);
     expect(cells[6]).toHaveTextContent('Configurar un nombre válido');
+  });
+
+  it('shows only observed evidence values without expected values or comparison results', () => {
+    render(<AuditFindingsTable findings={[{
+      ...finding,
+      status: 'FAILED',
+      details: {
+        summary: 'Política de acceso remoto restringida.',
+        finding_translation: 'Resultado legado.',
+        evidence_summary: 'Acceso permitido desde una red no confiable.',
+        evidence: [{
+          subject: 'wan1',
+          matched: false,
+          observations: [
+            { field: 'allowaccess', observed: 'ping', expected: 'https', matched: false },
+            { field: 'status', observed: 'up', expected: 'up', matched: true },
+          ],
+        }],
+      },
+    }]} />);
+
+    const observedCell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5];
+    expect(observedCell).toHaveTextContent('Política de acceso remoto restringida.');
+    expect(observedCell).not.toHaveTextContent('Resultado legado.');
+    expect(observedCell).not.toHaveTextContent('Acceso permitido desde una red no confiable.');
+    expect(observedCell).toHaveTextContent('allowaccess: ping');
+    expect(observedCell).toHaveTextContent('status: up');
+    expect(observedCell).not.toHaveTextContent('https');
+    expect(observedCell).not.toHaveTextContent('esperado');
+    expect(observedCell).not.toHaveTextContent('Cumple');
   });
 
   it('identifies firmware defaults without exposing field names or values', () => {

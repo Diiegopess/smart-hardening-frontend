@@ -173,7 +173,7 @@ export const AuditFindingsTable: React.FC<AuditFindingsTableProps> = ({
               </th>
               <th scope="col" className="px-3 py-2">Severidad</th>
               <th scope="col" className="px-3 py-2">Cumplimiento</th>
-              <th scope="col" className="px-3 py-2">Resultado observado</th>
+              <th scope="col" className="px-3 py-2">Resumen / resultado</th>
               <th scope="col" className="px-3 py-2">Criterio de cumplimiento</th>
               <th scope="col" className="px-3 py-2 text-right">Opciones</th>
             </tr>
@@ -187,6 +187,7 @@ export const AuditFindingsTable: React.FC<AuditFindingsTableProps> = ({
                 ruleDesc,
                 result,
                 evidence,
+                evidenceGroups,
                 hasDefaultedFields,
                 criterion,
                 rationale,
@@ -271,15 +272,39 @@ export const AuditFindingsTable: React.FC<AuditFindingsTableProps> = ({
                     <td className="px-3 py-2 align-top text-[11px] text-foreground">
                       <div className={`leading-relaxed ${isExpanded ? '' : 'line-clamp-3'}`}>
                         {result && <div className="whitespace-pre-wrap">{result}</div>}
-                        {(evidence || hasDefaultedFields) && (
+                        {(evidence || evidenceGroups.length > 0 || hasDefaultedFields) && (
                           <div className="mt-2">
                             <span className="font-semibold">
                               Evidencia observada{hasDefaultedFields && ' (configuración predeterminada)'}:
                             </span>
-                            <div className="font-mono whitespace-pre-wrap">{evidence || 'No disponible'}</div>
+                            {evidence && (
+                              <div className="font-mono whitespace-pre-wrap">{evidence}</div>
+                            )}
+                            {!evidence && evidenceGroups.length === 0 && 'No disponible'}
+                            {evidenceGroups.length > 0 && (
+                              <ul className="mt-2 space-y-2">
+                                {evidenceGroups.map((group, groupIndex) => (
+                                  <li key={`${group.subject ?? 'item'}-${groupIndex}`}>
+                                    {group.subject && (
+                                      <div className="font-semibold">{group.subject}</div>
+                                    )}
+                                    <ul className="ml-3 list-disc space-y-1">
+                                      {group.observations.map((observation, observationIndex) => (
+                                        <li key={`${observation.field ?? 'field'}-${observationIndex}`}>
+                                          <span className="font-semibold">
+                                            {observation.field || 'Campo'}:
+                                          </span>{' '}
+                                          {observation.observed ?? 'No disponible'}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                           </div>
                         )}
-                        {!result && !evidence && !hasDefaultedFields && 'No disponible'}
+                        {!result && !evidence && evidenceGroups.length === 0 && !hasDefaultedFields && 'No disponible'}
                       </div>
                     </td>
 

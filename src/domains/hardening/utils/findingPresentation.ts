@@ -8,19 +8,33 @@ export const prepareFindingPresentation = (
 ) => {
   const rule = findRuleInLookup(ruleLookup, finding);
   const ruleCode = getFindingRuleCode(finding);
-  const result = finding.details?.finding_translation?.trim() || finding.reason?.trim() || '';
-  const summary = finding.details?.evidence_summary;
-  const evidence = summary?.trim()
-    ? summary
-    : (finding.details?.evidence ?? []).flatMap((group) =>
-        (group.observations ?? [])
-          .filter((observation) => observation.matched === false)
-          .map((observation) =>
-            [group.subject?.trim(), observation.field, observation.observed]
-              .filter(Boolean)
-              .join(': '),
-          ),
-      ).filter(Boolean).join('\n\n');
+  const result = finding.details?.summary?.trim()
+    || finding.details?.finding_translation?.trim()
+    || finding.reason?.trim()
+    || '';
+  const evidenceGroups = (finding.details?.evidence ?? [])
+    .map((group) => ({
+      ...group,
+      observations: group.observations.filter(
+        (observation) => observation.matched === true || observation.matched === false,
+      ),
+    }))
+    .filter((group) => group.observations.length > 0);
+  const evidenceSummary = finding.details?.evidence_summary;
+  const fallbackEvidence = (finding.details?.evidence ?? []).flatMap((group) =>
+    (group.observations ?? [])
+      .filter((observation) => observation.matched === false)
+      .map((observation) =>
+        [group.subject?.trim(), observation.field, observation.observed]
+          .filter(Boolean)
+          .join(': '),
+      ),
+  ).filter(Boolean).join('\n\n');
+  const evidence = evidenceGroups.length > 0
+    ? ''
+    : evidenceSummary?.trim()
+      ? evidenceSummary
+      : fallbackEvidence;
 
   const criterion = finding.expected_value?.trim() || null;
   const hasDefaultedFields = Object.keys(finding.defaulted_fields ?? {}).length > 0;
@@ -32,6 +46,7 @@ export const prepareFindingPresentation = (
     ruleDesc: finding.rule_description?.trim() || rule?.description?.trim() || 'Sin descripción disponible',
     result: evidenceMatchesResult && hasDefaultedFields ? '' : result,
     evidence: evidenceMatchesResult && !hasDefaultedFields ? '' : evidence,
+    evidenceGroups,
     hasDefaultedFields,
     criterion,
     rationale: finding.rule_rationale?.trim() || rule?.rationale?.trim() || null,

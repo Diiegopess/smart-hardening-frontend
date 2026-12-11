@@ -131,6 +131,7 @@ export interface FindingEvidenceGroup {
 
 export interface FindingDetails extends JsonObject {
   evidence?: FindingEvidenceGroup[];
+  summary?: string;
   finding_translation?: string;
   evidence_summary?: string;
 }
