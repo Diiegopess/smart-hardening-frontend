@@ -1,0 +1,166 @@
+estructura del frontend (SRC)
+
+src/
+├── assets/
+│   ├── backgrounds/
+│   │   └── loggin_background.png
+│   └── brand/
+│       ├── 00_Log.png
+│       └── 00_Logo_sup_bar.png
+├── core/
+│   ├── api/
+│   │   ├── apiClient.ts
+│   │   └── ApiContractError.ts
+│   ├── config/
+│   │   ├── config.ts
+│   │   └── index.ts
+│   └── tokenHelper.ts
+├── domains/
+│   ├── activity/
+│   │   ├── components/
+│   │   │   ├── ActivityDetailModal.tsx
+│   │   │   ├── ActivityFilterBar.tsx
+│   │   │   └── ActivityLogsTable.tsx
+│   │   ├── activity.types.ts
+│   │   ├── activityService.ts
+│   │   └── useActivityLogs.ts
+│   ├── auth/
+│   │   ├── __tests__/
+│   │   │   ├── approvalErrors.test.ts
+│   │   │   ├── authLogging.test.ts
+│   │   │   └── authService.test.ts
+│   │   ├── components/
+│   │   │   ├── ForgotPasswordForm.tsx
+│   │   │   ├── GoogleLoginButton.tsx
+│   │   │   └── LoginForm.tsx
+│   │   ├── approvalErrors.ts
+│   │   ├── auth.types.ts
+│   │   ├── AuthContext.tsx
+│   │   ├── authLogging.ts
+│   │   ├── authService.ts
+│   │   ├── recaptcha.ts
+│   │   └── useLoginForm.tsx
+│   ├── clients/
+│   │   ├── components/
+│   │   │   ├── AssignTechniiciansModal.tsx
+│   │   │   ├── ClientsTable.tsx
+│   │   │   └── CreateClientModal.tsx
+│   │   ├── client.types.ts
+│   │   ├── clientService.ts
+│   │   └── useClients.ts
+│   ├── devices/
+│   │   ├── __tests__/
+│   │   │   ├── clientDeviceCount.test.ts
+│   │   │   ├── ClientDevicesModal.test.tsx
+│   │   │   ├── DeviceHardwareDetails.test.tsx
+│   │   │   ├── DeviceMetadataModals.test.tsx
+│   │   │   ├── deviceService.test.ts
+│   │   │   ├── DevicesTable.test.tsx
+│   │   │   ├── RefreshConfigDeviceModal.test.tsx
+│   │   │   └── UploadConfigDeviceModal.test.tsx
+│   │   ├── components/
+│   │   │   ├── __tests__/
+│   │   │   │   └── ClientDevicesModal.test.tsx
+│   │   │   ├── ClientDevicesModal.tsx
+│   │   │   ├── ConfigFileDropzone.tsx
+│   │   │   ├── CreateDeviceModal.tsx
+│   │   │   ├── DeleteDeviceModal.tsx
+│   │   │   ├── DeviceHardwareDetails.tsx
+│   │   │   ├── DevicesTable.tsx
+│   │   │   ├── EditDeviceModal.tsx
+│   │   │   ├── ManagePartitionsModal.tsx
+│   │   │   ├── RefreshConfigDeviceModal.tsx
+│   │   │   └── UploadConfigDeviceModal.tsx
+│   │   ├── device.types.ts
+│   │   ├── deviceEndpoint.ts
+│   │   ├── deviceService.ts
+│   │   ├── useConfigFileInspection.ts
+│   │   └── useDevices.ts
+│   ├── hardening/
+│   │   ├── __tests__/
+│   │   │   ├── adHocRules.test.ts
+│   │   │   ├── auditExport.test.ts
+│   │   │   ├── AuditRunner.test.tsx
+│   │   │   ├── BackupAuditRunner.test.tsx
+│   │   │   ├── DeviceSnapshotPanel.test.tsx
+│   │   │   ├── hardeningService.test.ts
+│   │   │   ├── partitionDisplay.test.tsx
+│   │   │   ├── ProfileDetailDrawer.test.tsx
+│   │   │   ├── ProfilesList.test.tsx
+│   │   │   ├── ruleOrdering.test.ts
+│   │   │   ├── RulesCatalogTable.test.tsx
+│   │   │   ├── SnapshotRemediation.test.tsx
+│   │   │   ├── useHardening.test.ts
+│   │   │   └── useSystemProfileSnapshots.test.tsx
+│   │   ├── components/
+│   │   │   ├── AdHocBuilder.tsx
+│   │   │   ├── AuditHistoryTable.tsx
+│   │   │   ├── AuditRunner.tsx
+│   │   │   ├── BackupAuditRunner.tsx
+│   │   │   ├── DeviceSnapshotPanel.tsx
+│   │   │   ├── HardeningAuditTab.tsx
+│   │   │   ├── ProfileDetailDrawer.tsx
+│   │   │   ├── ProfileJsonEditorModal.tsx
+│   │   │   ├── ProfilesList.tsx
+│   │   │   ├── RuleJsonEditorModal.tsx
+│   │   │   └── RulesCatalogTable.tsx
+│   │   ├── shared/
+│   │   │   ├── AdHocRulePicker.tsx
+│   │   │   ├── AuditFindingsTable.tsx
+│   │   │   ├── AuditResultsFilterContext.tsx
+│   │   │   ├── AuditSummaryMetrics.tsx
+│   │   │   └── DeviceSelectorTable.tsx
+│   │   ├── utils/
+│   │   │   ├── adHocRules.ts
+│   │   │   ├── hardeningUI.ts
+│   │   │   └── ruleOrdering.ts
+│   │   ├── auditExport.ts
+│   │   ├── hardening.types.ts
+│   │   ├── hardeningService.ts
+│   │   └── useHardening.ts
+│   └── users/
+│       ├── components/
+│       │   └── UsersTable.tsx
+│       ├── user.types.ts
+│       ├── userService.ts
+│       └── useUsers.ts
+├── pages/
+│   ├── __tests__/
+│   │   ├── ActivityPage.test.tsx
+│   │   ├── ClientsPage.test.tsx
+│   │   ├── DevicesPage.test.tsx
+│   │   └── UsersPage.test.tsx
+│   ├── ActivityPage.tsx
+│   ├── ClientsPage.tsx
+│   ├── DevicesPage.tsx
+│   ├── HardeningPage.tsx
+│   ├── HomePage.tsx
+│   ├── LoginPage.tsx
+│   ├── ResetPasswordPage.tsx
+│   ├── SetupPasswordPage.tsx
+│   └── UsersPage.tsx
+├── routes/
+│   ├── __tests__/
+│   │   ├── AppRoutes.test.tsx
+│   │   └── RoleGuard.test.tsx
+│   ├── AppRoutes.tsx
+│   ├── ProtectedRoute.tsx
+│   └── RoleGuard.tsx
+├── shared/
+│   ├── components/
+│   │   ├── ActionsMenu.tsx
+│   │   ├── Button.tsx
+│   │   ├── Navbar.tsx
+│   │   └── Spinner.tsx
+│   ├── theme/
+│   │   ├── __tests__/
+│   │   │   └── ThemeProvider.test.tsx
+│   │   ├── themeContext.ts
+│   │   └── ThemeProvider.tsx
+│   └── utils/
+│       ├── errorHandler.ts
+│       └── formatDate.ts
+├── App.css
+├── App.tsx
+├── index.css
+└── main.tsx
